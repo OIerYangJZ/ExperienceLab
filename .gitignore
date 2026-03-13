@@ -1,0 +1,5 @@
+.DS_Store
+.build-cache/
+__pycache__/
+dist/
+zz_icon_windows_amd64.syso

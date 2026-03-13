@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大物实验可视化工作台</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"], ["$", "$"]],
+        displayMath: [["\\[", "\\]"], ["$$", "$$"]],
+        processEscapes: true
+      },
+      svg: {
+        fontCache: "local"
+      },
+      options: {
+        skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+      }
+    }
+  </script>
+  <script defer src="vendor/mathjax/tex-svg.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero panel">
+      <div class="hero-content">
+        <p class="eyebrow">Physics Lab Workbench</p>
+        <h1>大物实验可视化工作台</h1>
+        <p class="hero-copy">
+          本地零依赖运行，覆盖实验数据录入、自动不确定度处理、修约、拟合绘图和报告变量化写作。
+        </p>
+        <div class="hero-badges">
+          <span class="hero-badge">Data Core</span>
+          <span class="hero-badge">Rounding Logic</span>
+          <span class="hero-badge">Scientific Plotting</span>
+          <span class="hero-badge">Document Engine</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button type="button" data-action="load-sample">载入示例</button>
+        <button type="button" data-action="save-project">导出项目</button>
+        <button type="button" data-action="import-project">导入项目</button>
+        <button type="button" data-action="reset-project" class="ghost">恢复默认</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel module-panel panel-span module-data">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">1. Data Core</p>
+            <h2>智能数据表格</h2>
+          </div>
+          <div class="inline-actions">
+            <button type="button" data-action="add-row">新增行</button>
+            <button type="button" data-action="add-column">新增列</button>
+          </div>
+        </div>
+
+        <div class="constants-box">
+          <div>
+            <strong>物理常数库</strong>
+            <p>点击常数可填入当前选中的表格单元；若未选中单元，则复制到剪贴板。</p>
+          </div>
+          <div id="constants-palette" class="constants-palette"></div>
+        </div>
+
+        <div class="table-meta">
+          <span id="active-cell-label">当前未选中单元格</span>
+          <span id="autosave-state">自动保存在浏览器本地</span>
+        </div>
+
+        <div class="table-wrap">
+          <table id="data-table"></table>
+        </div>
+
+        <div id="column-summary" class="summary-grid"></div>
+      </section>
+
+      <section class="panel module-panel module-rounding">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">2. Rounding Logic</p>
+            <h2>自动化修约引擎</h2>
+          </div>
+        </div>
+
+        <div class="rounding-grid">
+          <div class="rounding-form">
+            <label>
+              待修约物理量
+              <input id="rounding-value" type="number" step="any" placeholder="例如 12.3478">
+            </label>
+            <label>
+              不确定度
+              <input id="rounding-uncertainty" type="number" step="any" placeholder="例如 0.0412">
+            </label>
+            <label>
+              不确定度有效数字
+              <select id="rounding-digits">
+                <option value="1">1 位</option>
+                <option value="2">2 位</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="rounding-output">
+            <div class="stat-grid single">
+              <article class="stat-card">
+                <span>只进不舍后的不确定度</span>
+                <strong id="rounded-uncertainty">-</strong>
+              </article>
+              <article class="stat-card">
+                <span>位对齐后的测量值</span>
+                <strong id="rounded-value">-</strong>
+              </article>
+              <article class="stat-card accent">
+                <span>最终结果</span>
+                <strong id="rounded-final">-</strong>
+              </article>
+            </div>
+            <div id="rounding-formula" class="formula-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel module-panel module-plot">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">3. Scientific Plotting</p>
+            <h2>一键物理绘图</h2>
+          </div>
+          <div class="inline-actions">
+            <button type="button" data-action="reset-view">重置视图</button>
+            <button type="button" data-action="export-svg">导出 SVG</button>
+            <button type="button" data-action="export-png">导出 PNG</button>
+            <button type="button" data-action="export-pdf">导出 PDF</button>
+          </div>
+        </div>
+
+        <div id="plot-controls" class="plot-controls"></div>
+        <div class="fit-meta">
+          <div id="fit-summary" class="fit-summary"></div>
+          <div id="plot-status" class="plot-status">滚轮缩放，拖动画布平移，图例可选显示。</div>
+        </div>
+        <div id="plot-stage" class="plot-stage"></div>
+      </section>
+
+      <section class="panel module-panel panel-span module-doc">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">4. Document Engine</p>
+            <h2>文档排版与动态引用</h2>
+          </div>
+          <div class="inline-actions">
+            <button type="button" data-action="import-docx-template">导入 DOCX 模板</button>
+            <button type="button" data-action="export-docx-template">按模板导出</button>
+            <button type="button" data-action="export-md">导出 Markdown</button>
+            <button type="button" data-action="export-html">导出 HTML</button>
+            <button type="button" data-action="export-docx">导出 DOCX</button>
+            <button type="button" data-action="print-doc">打印 / 导出 PDF</button>
+          </div>
+        </div>
+
+        <div class="doc-grid">
+          <div class="doc-editor">
+            <label for="doc-input">Markdown / LaTeX 输入区</label>
+            <div class="doc-snippet-bar">
+              <button type="button" class="tiny-button ghost" data-action="insert-doc-snippet" data-snippet="{{table.data}}">插入数据表</button>
+              <button type="button" class="tiny-button ghost" data-action="insert-doc-snippet" data-snippet="{{table.summary}}">插入统计表</button>
+              <button type="button" class="tiny-button ghost" data-action="insert-doc-snippet" data-snippet="{{plot.current}}">插入当前绘图</button>
+              <button type="button" class="tiny-button ghost" data-action="save-table-asset" data-kind="data">保存数据表快照</button>
+              <button type="button" class="tiny-button ghost" data-action="save-table-asset" data-kind="summary">保存统计表快照</button>
+              <button type="button" class="tiny-button ghost" data-action="save-plot-asset">保存绘图快照</button>
+            </div>
+            <textarea id="doc-input" spellcheck="false"></textarea>
+          </div>
+
+          <div class="doc-preview-box doc-preview-pane">
+            <div class="token-head">
+              <strong>实时预览</strong>
+              <span>编辑区左侧输入，右侧立即查看渲染效果。</span>
+            </div>
+            <article id="doc-preview" class="doc-preview"></article>
+          </div>
+
+          <div class="token-box token-box-wide">
+            <div class="token-head">
+              <strong>动态变量</strong>
+              <span>写成 <code>{{alias.result}}</code> 会在预览和导出时自动替换。</span>
+            </div>
+            <div id="token-list" class="token-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <input type="file" id="template-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
